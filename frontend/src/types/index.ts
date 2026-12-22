@@ -30,6 +30,9 @@ export interface ExtractedGoal {
   available_date?: string;
   preferences: string[];
   trip_type: string;
+  budget_tier?: string;
+  origin_lat?: number;
+  origin_lon?: number;
 }
 
 export interface Place {
@@ -66,6 +69,11 @@ export interface DestinationRecommendation {
   estimated_travel_time: string;
   estimated_total_cost: number;
   distance_km?: number;
+  duration_minutes?: number;
+  budget_tier?: string;
+  fits_budget?: boolean;
+  maps_directions_url?: string;
+  route_provider?: string;
   weather?: {
     temp_celsius: number;
     condition: string;
@@ -184,6 +192,36 @@ export interface Notification {
   message: string;
   is_read: boolean;
   created_at: string;
+}
+
+export interface ResolvedLocation {
+  name: string;
+  state?: string;
+  country?: string;
+  formatted_address: string;
+  latitude: number;
+  longitude: number;
+  provider: string;
+}
+
+export interface BudgetCheckResult {
+  is_feasible: boolean;
+  destination: string;
+  origin: string;
+  traveler_count: number;
+  requested_days: number;
+  user_budget: number;
+  estimated_cost: number;
+  budget_shortfall: number;
+  suggested_days?: number | null;
+  suggested_days_cost?: number | null;
+  suggested_end_date?: string | null;
+  raised_budget: number;
+  budget_tier: string;
+  distance_km: number;
+  duration_minutes: number;
+  route_provider: string;
+  message: string;
 }
 
 export interface ApiResponse<T> {

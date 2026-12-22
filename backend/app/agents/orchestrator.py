@@ -52,7 +52,11 @@ class TravelAgentOrchestrator:
             traveler_count=goal.get("traveler_count", 1),
             duration=goal.get("duration", "1 day"),
             preferences=goal.get("preferences", []),
-            trip_type=goal.get("trip_type", "DAY_TRIP")
+            trip_type=goal.get("trip_type", "DAY_TRIP"),
+            target_destination=goal.get("destination"),
+            budget_tier=goal.get("budget_tier"),
+            origin_lat=goal.get("origin_lat"),
+            origin_lon=goal.get("origin_lon")
         )
         latency = int((time.time() - start) * 1000)
         log_agent_run(
@@ -73,7 +77,10 @@ class TravelAgentOrchestrator:
             traveler_count=trip_data.get("traveler_count", 1),
             budget=trip_data.get("budget", 3000.0),
             trip_type=trip_data.get("trip_type", "DAY_TRIP"),
-            primary_goal=trip_data.get("primary_goal", "Peaceful day trip")
+            primary_goal=trip_data.get("primary_goal", "Peaceful day trip"),
+            db=self.db,
+            origin_lat=trip_data.get("origin_lat"),
+            origin_lon=trip_data.get("origin_lon")
         )
         latency = int((time.time() - start) * 1000)
         log_agent_run(

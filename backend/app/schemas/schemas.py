@@ -70,6 +70,9 @@ class ExtractedGoal(BaseModel):
     available_date: Optional[str] = None
     preferences: List[str] = []
     trip_type: str = "DAY_TRIP"
+    budget_tier: Optional[str] = None
+    origin_lat: Optional[float] = None
+    origin_lon: Optional[float] = None
 
 # --- DESTINATIONS & PLACES ---
 class PlaceOut(BaseModel):
@@ -108,7 +111,60 @@ class DestinationRecommendation(BaseModel):
     estimated_travel_time: str
     estimated_total_cost: float
     distance_km: Optional[float] = None
+    duration_minutes: Optional[int] = None
+    budget_tier: Optional[str] = None
+    fits_budget: Optional[bool] = None
+    maps_directions_url: Optional[str] = None
+    route_provider: Optional[str] = None
     weather: Optional[Dict[str, Any]] = None
+
+
+class LocationResolveRequest(BaseModel):
+    query: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+
+class LocationResolveResponse(BaseModel):
+    name: str
+    state: Optional[str] = None
+    country: Optional[str] = None
+    formatted_address: str
+    latitude: float
+    longitude: float
+    provider: str
+
+
+class BudgetCheckRequest(BaseModel):
+    origin: str
+    destination: str
+    start_date: str
+    end_date: str
+    traveler_count: int = 1
+    budget: float
+    trip_type: str = "DAY_TRIP"
+    origin_lat: Optional[float] = None
+    origin_lon: Optional[float] = None
+
+
+class BudgetCheckResponse(BaseModel):
+    is_feasible: bool
+    destination: str
+    origin: str
+    traveler_count: int
+    requested_days: int
+    user_budget: float
+    estimated_cost: float
+    budget_shortfall: float
+    suggested_days: Optional[int] = None
+    suggested_days_cost: Optional[float] = None
+    suggested_end_date: Optional[str] = None
+    raised_budget: float
+    budget_tier: str
+    distance_km: float
+    duration_minutes: int
+    route_provider: str
+    message: str
 
 
 # --- TRIPS ---
@@ -130,6 +186,8 @@ class TripCreate(BaseModel):
     currency: str = "INR"
     trip_type: str = "DAY_TRIP"
     primary_goal: str
+    origin_lat: Optional[float] = None
+    origin_lon: Optional[float] = None
     preferences: Optional[TripPreferenceCreate] = None
 
 class TripUpdate(BaseModel):

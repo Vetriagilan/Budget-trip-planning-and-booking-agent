@@ -4,11 +4,36 @@ from typing import List, Optional
 
 from app.database import get_db
 from app.models.models import Trip, TripPreference, Itinerary, ItineraryItem, Dependency, User
-from app.schemas.schemas import ApiResponse, TripCreate, TripOut, ItineraryOut, ItineraryItemOut, DependencyOut
+from app.schemas.schemas import (
+    ApiResponse, TripCreate, TripOut, ItineraryOut, ItineraryItemOut,
+    DependencyOut, BudgetCheckRequest, BudgetCheckResponse
+)
 from app.security import get_current_user
 from app.agents.orchestrator import TravelAgentOrchestrator
+from app.agents.planner_agent import check_budget_feasibility
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
+
+
+@router.post("/check-budget", response_model=ApiResponse[BudgetCheckResponse])
+def check_trip_budget(
+    req: BudgetCheckRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    result = check_budget_feasibility(
+        origin=req.origin,
+        destination=req.destination,
+        start_date=req.start_date,
+        end_date=req.end_date,
+        traveler_count=req.traveler_count,
+        budget=req.budget,
+        trip_type=req.trip_type,
+        db=db,
+        origin_lat=req.origin_lat,
+        origin_lon=req.origin_lon,
+    )
+    return ApiResponse(data=BudgetCheckResponse(**result))
 
 def build_trip_out(trip: Trip) -> TripOut:
     # Find active itinerary

@@ -6,8 +6,8 @@ def optimize_and_score_itinerary(
     weights: Dict[str, float] = None
 ) -> Dict[str, Any]:
     """
-    Evaluates itinerary feasibility (budget arithmetic & schedule overlap)
-    and calculates multi-objective score.
+    Evaluates itinerary feasibility (budget arithmetic, transport/stay comfort,
+    schedule balance, and activity variety) and calculates multi-objective score.
     """
     if weights is None:
         weights = {
@@ -18,25 +18,37 @@ def optimize_and_score_itinerary(
         }
 
     total_cost = sum(item.get("estimated_cost", 0.0) for item in items)
-    
+    safe_budget = max(budget, 1.0)
+
     # 1. Budget Score (0.0 to 1.0)
-    if total_cost <= budget:
-        budget_score = 1.0 - (total_cost / max(budget * 2, 1.0)) # reward staying under budget
-        budget_score = max(0.6, budget_score)
+    if total_cost <= safe_budget:
+        budget_score = max(0.68, 1.0 - (total_cost / (safe_budget * 2.2)))
     else:
-        overshoot = (total_cost - budget) / budget
-        budget_score = max(0.0, 1.0 - overshoot * 2.0)
+        overshoot = (total_cost - safe_budget) / safe_budget
+        budget_score = max(0.1, 1.0 - overshoot * 1.4)
 
-    # 2. Comfort Score (derived from transport and hotel quality)
-    comfort_score = 0.85
+    # 2. Comfort Score derived from transport/stay types
+    item_types = [i.get("item_type", "") for i in items]
+    comfort_score = 0.78
+    if "HOTEL" in item_types:
+        comfort_score += 0.08
+    if "TAXI" in item_types or "FLIGHT" in item_types or "TRAIN" in item_types:
+        comfort_score += 0.06
+    comfort_score = min(0.96, comfort_score)
 
-    # 3. Time Score (checks schedule buffer sanity)
-    time_score = 0.90
+    # 3. Time Score based on itinerary pacing
+    n_items = len(items)
+    if 3 <= n_items <= 12:
+        time_score = 0.91
+    elif n_items > 12:
+        time_score = 0.80
+    else:
+        time_score = 0.72
 
-    # 4. Experience Score
-    experience_score = 0.92
+    # 4. Experience Score based on category diversity
+    unique_types = len(set(item_types))
+    experience_score = min(0.96, 0.70 + unique_types * 0.06)
 
-    # Weighted Sum
     total_score = (
         weights["budget_weight"] * budget_score +
         weights["comfort_weight"] * comfort_score +

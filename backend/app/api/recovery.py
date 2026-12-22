@@ -1,6 +1,6 @@
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from datetime import datetime
 
 from app.database import get_db
 from app.models.models import RecoveryPlan, DisruptionCase, Trip, Itinerary, ItineraryItem, Notification, AuditLog, User
@@ -9,6 +9,14 @@ from app.security import get_current_user
 from app.api.trips import build_trip_out
 
 router = APIRouter(prefix="/recovery-plans", tags=["Recovery"])
+
+
+def _shift_iso(iso_str: str, hours: int) -> str:
+    try:
+        dt = datetime.fromisoformat(iso_str)
+        return (dt + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S")
+    except Exception:
+        return iso_str
 
 @router.post("/{plan_id}/approve", response_model=ApiResponse[TripOut])
 def approve_recovery_plan(
@@ -59,7 +67,11 @@ def approve_recovery_plan(
     # Map actions by target item ID
     actions_by_target = {action.target_item_id: action for action in plan.actions}
 
-    # Clone items into V2 and apply recovery actions
+    delay_hours = 5
+    if disruption.event and isinstance(disruption.event.raw_data, dict):
+        delay_hours = int(disruption.event.raw_data.get("delay_hours") or 5)
+
+    # Clone items into V2 and apply recovery actions dynamically
     for item in v1_itin.items:
         new_title = item.title
         new_start = item.start_time
@@ -73,25 +85,30 @@ def approve_recovery_plan(
 
             if act.action_type == "SHIFT_TIME":
                 new_status = "CONFIRMED"
-                new_title = f"{item.title} (Flight Delayed +5h)"
-                new_start = f"{item.start_time[:11]}13:00:00"
-                new_end = f"{item.end_time[:11]}15:45:00"
+                new_title = f"{item.title} (Delayed +{delay_hours}h)"
+                new_start = _shift_iso(item.start_time, delay_hours)
+                new_end = _shift_iso(item.end_time, delay_hours)
 
             elif act.action_type == "RESCHEDULE_TRANSFER":
                 new_status = "CONFIRMED"
-                new_title = f"{item.title} (Rescheduled Cab)"
-                new_start = f"{item.start_time[:11]}16:15:00"
-                new_end = f"{item.end_time[:11]}17:15:00"
+                new_title = f"{item.title} (Rescheduled)"
+                new_start = _shift_iso(item.start_time, delay_hours)
+                new_end = _shift_iso(item.end_time, delay_hours)
 
             elif act.action_type == "ADJUST_HOTEL":
                 new_status = "CONFIRMED"
-                new_desc = f"{item.description or ''} [Late check-in note confirmed with front desk]"
-                new_start = f"{item.start_time[:11]}17:30:00"
+                new_desc = f"{item.description or ''} [Late check-in note confirmed (+{delay_hours}h)]"
+                new_start = _shift_iso(item.start_time, delay_hours)
 
             elif act.action_type == "REPLACE_ITEM":
                 new_status = "SCHEDULED"
                 new_title = f"{item.title} (Rescheduled Day 2 Morning)"
-                new_start = "Day 2 Morning (09:30 AM)"
+                try:
+                    next_day = (datetime.fromisoformat(item.start_time) + timedelta(days=1)).strftime("%Y-%m-%d")
+                    new_start = f"{next_day}T09:30:00"
+                    new_end = f"{next_day}T11:30:00"
+                except Exception:
+                    new_start = "Day 2 Morning (09:30 AM)"
 
         v2_item = ItineraryItem(
             itinerary_id=v2_itin.id,

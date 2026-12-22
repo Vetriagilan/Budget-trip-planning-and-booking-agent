@@ -1,5 +1,9 @@
 import axios from 'axios';
-import { ApiResponse, User, ExtractedGoal, DestinationRecommendation, Destination, Trip, DisruptionCase, AgentRun, Notification } from '../types';
+import {
+  ApiResponse, User, ExtractedGoal, DestinationRecommendation,
+  Destination, Trip, DisruptionCase, AgentRun, Notification,
+  ResolvedLocation, BudgetCheckResult
+} from '../types';
 
 const API_BASE = '/api/v1';
 
@@ -46,8 +50,16 @@ export const api = {
     const res = await apiClient.get<ApiResponse<Destination[]>>('/destinations');
     return res.data;
   },
+  resolveLocation: async (payload: { query?: string; latitude?: number; longitude?: number }) => {
+    const res = await apiClient.post<ApiResponse<ResolvedLocation>>('/destinations/resolve-location', payload);
+    return res.data;
+  },
 
   // Trips
+  checkBudget: async (payload: any) => {
+    const res = await apiClient.post<ApiResponse<BudgetCheckResult>>('/trips/check-budget', payload);
+    return res.data;
+  },
   createTrip: async (tripData: any) => {
     const res = await apiClient.post<ApiResponse<Trip>>('/trips', tripData);
     return res.data;
